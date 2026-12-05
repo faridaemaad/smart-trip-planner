@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Light theme colors */
+:root {
+  --page: #edf2f3;
+  --card: #ffffff;
+  --ink: #10242b;
+  --muted: #4a626b;
+  --line: #b9c9ce;
+  --brand: #0b5565;
+  --on-brand: #ffffff;
+  --brand-soft: #d9ecef;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --warn: #8a4b00;
+  --warn-soft: #fff1d6;
+  --good: #17663a;
+  --good-soft: #ddf3e4;
+}
+
+/* Dark theme colors (the "dark" class is added to <html> by App.jsx) */
+.dark {
+  --page: #0a171b;
+  --card: #112228;
+  --ink: #e8f1f3;
+  --muted: #9db5bd;
+  --line: #36525b;
+  --brand: #6cd0de;
+  --on-brand: #04222a;
+  --brand-soft: #16373f;
+  --danger: #ff9c94;
+  --danger-soft: #3a1715;
+  --warn: #f5c26b;
+  --warn-soft: #3a2a0c;
+  --good: #7ee0a0;
+  --good-soft: #123222;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* A clear focus ring for keyboard users */
+:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
