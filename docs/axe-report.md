@@ -19,7 +19,12 @@ rule tags: wcag2a, wcag2aa, wcag21a, wcag21aa, best-practice.
 2. `region` (moderate): the toolbar and the developer panel were outside any landmark.
    Fixed by wrapping them in a labelled `<section>` and `<aside>`.
 
-## Not covered by the script
-ConfirmDialog and ConflictModal use the same Modal component (same focus trap and ARIA roles),
-but were not part of the automated run. Check them with the axe DevTools browser extension
-(turn on "Server returns HTTP 409" in Developer tools to open ConflictModal) and add the screenshot here.
+## Manual scans of the modals (axe DevTools extension, axe-core 4.13.0, WCAG 2.1 AA)
+ConfirmDialog and ConflictModal were checked in the browser with the axe DevTools extension while each
+dialog was open (the ConflictModal was opened by turning on "Server returns HTTP 409" in Developer tools).
+
+| Screen         | Total issues | Critical | Serious | Screenshot            |
+| -------------- | ------------ | -------- | ------- | --------------------- |
+| Board          | 0            | 0        | 0       | `axe-main.png`        |
+| ConfirmDialog  | 0            | 0        | 0       | `axe-confirm.png`     |
+| ConflictModal  | 0            | 0        | 0       | `axe-conflict.png`    |

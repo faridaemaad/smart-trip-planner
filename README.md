@@ -34,21 +34,14 @@ Each card also has a "Move to day" select for moving cards with the keyboard.
 
 ## Architecture & Engineering Trade-offs
 
-TODO: write 400-600 words in your own words. Notes to start from (see the code for each point):
+**Component hierarchy.** `main.jsx` renders `App`, which wraps everything in `ErrorBoundary` and `TripProvider`. Inside, a `Workspace` component owns UI-only state with `useState`: theme, display currency, and which dialog is open. It renders `Header`, `Toolbar` and `ItineraryBoard`, which renders one `DayColumn` per day, which renders `ActivityCard`s. `ActivityDetailModal` and `ConflictModal` are loaded with `React.lazy` inside `Suspense`, so they stay out of the first bundle. Keeping transient UI state out of the context means opening a dialog never re-renders the whole trip.
 
-- **Component hierarchy:** `App` owns toasts and wraps everything in `ErrorBoundary` and `TripProvider`.
-  `Workspace` (inside App.jsx) owns UI-only state (theme, currency, open dialogs). It renders Header,
-  Toolbar, `ItineraryBoard` -> `DayColumn` -> `ActivityCard`, and lazy-loads the two modals.
-- **State:** one `useReducer` in `TripProvider`. `applyAction` is a pure function for data changes and
-  `tripReducer` adds history (`past` / `present` / `future`) and the offline `queue` around it.
-  IDs and timestamps are created before dispatch so the reducer stays pure.
-- **URL sync:** `useUrlFilters` keeps `?q=` and `?tag=` in the address bar. Filters are not part of the
-  saved trip. Trade-off: `replaceState` is used, so typing does not fill the back-button history.
-- **Optimistic rollback:** `mutate` saves a snapshot, dispatches the change, then sends it to MSW.
-  On 500 it dispatches `ROLLBACK` with the snapshot (totals are derived, so they revert too).
-  Trade-off: a snapshot rollback would also drop a second edit made during the request.
-  Undo/redo is local only and is not sent to the server.
-- **Performance:** windowing for columns over 30 cards, `memo` + stable callbacks, `useMemo` for filters
-  and totals, lazy modals (see `docs/build-output.txt`).
-- **A debugging challenge:** describe one real problem you solved (see docs/axe-report.md for the
-  axe issues that were found and fixed).
+**State.** All trip data lives in one `useReducer` inside `TripProvider`. `applyAction` is a pure function for data changes, and `tripReducer` wraps it with undo/redo history (`past`, `present`, `future`, capped at 50) and the offline `queue`. IDs (UUID v4) and timestamps are created before dispatch, so the reducer stays pure. Every day and activity carries `version` and `lastModifiedAt`. Data is saved to localStorage on every change, so the app loads and works fully offline. I chose localStorage over IndexedDB because the data is small and reads are synchronous, which keeps hydration simple.
+
+**URL synchronization.** `useUrlFilters` keeps `?q=` and `?tag=` in sync with the address bar through `URLSearchParams`. Filters are not part of the saved trip, so refreshing or sharing a link restores the view without touching stored data. I used `replaceState` so typing in the search box does not fill the back-button history. The trade-off is that back does not step through earlier searches.
+
+**Optimistic updates and rollback.** `mutate` takes a snapshot of the current state, dispatches the change immediately, then sends it to the MSW handler. Totals are derived with `useMemo`, so they update instantly and revert automatically. On HTTP 500 the provider dispatches `ROLLBACK` with the snapshot and shows a Toast. On 409 it opens `ConflictModal` comparing the local draft with the server copy; "Keep My Version" resends with a higher version (Last-Write-Wins), and "Use Server Version" replaces the local card. Offline changes go to the queue and are flushed by the `online` event and a 30-second timer. The trade-off is that snapshot rollback would also discard a second edit made while the first request was still in flight. A per-mutation inverse would fix that but is more complex.
+
+**Performance.** Columns with more than 30 cards use custom windowing: all rows have a fixed height, so I compute the visible range from `scrollTop` and render only those rows plus a small overscan. `ActivityCard` is wrapped in `React.memo`, callbacks are stable through `useCallback`, `DayColumn` uses a custom comparison, and the reducer keeps the same object for unchanged cards. Filtering and daily totals are memoized. Fixed-height rows make windowing simple but mean long titles are truncated rather than wrapped.
+
+**A UI debugging challenge.** axe-core reported a `label-content-name-mismatch` violation on the `InlineEditor` buttons. I had added an `aria-label` that did not contain the visible text, so voice-control users saying the visible name could not activate the button. I removed the `aria-label` and added a screen-reader-only hint inside the button. The visible text is now part of the accessible name, and the violation disappeared.
